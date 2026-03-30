@@ -1,96 +1,415 @@
 <!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script defer src="/_vercel/insights/script.js"></script>
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/@exampledev/new.css@1.1.2/new.min.css"
-    />
-    <title>Vercel HTML Starter</title>
-    <meta
-      name="description"
-      content="High-performance HTML based website template."
-    />
-  </head>
-  <body>
-    <h1>Vercel HTML Starter</h1>
-    <p>
-      This template is a simple, but powerful single
-      <code>index.html</code> file deployed to
-      <a href="https://vercel.com">Vercel</a>. When your site is deployed, all
-      static assets (like HTML, JavaScript, CSS, images, and more) are deployed
-      globally to every
-      <a href="https://vercel.com/docs/concepts/edge-network/overview"
-        >Vercel Edge Network</a
-      >
-      region.
-    </p>
-    <h2>Simple, privacy-friendly analytics</h2>
-    <p>
-      Want to understand your visitor traffic? Vercel Analytics gives you
-      first-party, privacy-friendly traffic analytics for your HTML site. This
-      template is already configured using the following script:
-    </p>
-    <pre><code>&lt;script defer src="/_vercel/insights/script.js"&gt;&lt;/script&gt;</code></pre>
-    <p>
-      Learn more about
-      <a href="https://vercel.com/analytics">Vercel Analytics</a>.
-    </p>
-    <h2>Integrated with git</h2>
-    <p>
-      Deploying updates to your site is as simple as
-      <code>git push</code> thanks to Vercel's advanced
-      <a href="https://vercel.com/docs/concepts/git">Git Integration</a>.
-      Support for GitHub, GitLab, Bitbucket is zero-configuration, and with the
-      flexible Vercel CLI and API, you can integrate with any tool possible.
-    </p>
-    <p>
-      Learn more about
-      <a href="https://vercel.com/docs/concepts/git">Git Integration</a>.
-    </p>
-    <h2>Fast <code>gzip</code> compression</h2>
-    <p>
-      To help ensure the smallest possible file sizes for your static assets,
-      the Vercel Edge Network compresses files by default using
-      <code>gzip</code>. You can also optionally use
-      <code>brotli</code> compressesion if you prefer.
-    </p>
-    <p>
-      Learn more about
-      <a href="https://vercel.com/docs/concepts/edge-network/compression"
-        >compression</a
-      >.
-    </p>
-    <h2>Advanced routing configuration</h2>
-    <p>
-      Vercel gives you a variety of ways to configure the routing of your
-      website. For example, adding redirects, rewrites, or headers to your page.
-      While you can use <code>vercel.json</code> to define these through JSON,
-      you can also express your routing configuration as code using
-      <a href="https://vercel.com/docs/concepts/functions/edge-middleware"
-        >Vercel Edge Middleware</a
-      >.
-    </p>
-    <p>
-      Middleware runs before the
-      <a href="https://vercel.com/docs/concepts/edge-network/caching"
-        >Vercel Edge Network Cache</a
-      >, so you can configure routing exactly as your application needs. For
-      example, this template uses <code>middleware.js</code> defined in the root
-      of the repository to add additional security headers to the site:
-    </p>
-    <pre><code>referrer-policy: origin-when-cross-origin
-strict-transport-security: max-age=31536000; includeSubDomains; preload
-x-content-type-options: nosniff
-x-dns-prefetch-control: on
-x-frame-options: DENY</code></pre>
-    <p>
-      Learn more about
-      <a href="https://vercel.com/docs/concepts/functions/edge-middleware"
-        >Vercel Edge Middleware</a
-      >.
-    </p>
-  </body>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台灣空氣品質指標 (AQI) 即時地圖</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Font Awesome (for icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Custom Map Container Height */
+        #map {
+            height: 100%;
+            min-height: 50vh;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        
+        /* Custom Scrollbar for Details Panel */
+        .details-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .details-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+            border-radius: 4px;
+        }
+        .details-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .details-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+
+        /* Marker transition */
+        .leaflet-interactive {
+            transition: stroke-width 0.2s, stroke 0.2s;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 h-screen flex flex-col font-sans overflow-hidden">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm z-10 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-gray-700 flex items-center gap-2">
+                <i class="fa-solid fa-leaf text-emerald-500"></i>
+                台灣空氣品質指標 (AQI)
+            </h1>
+            <div id="last-update" class="text-sm text-gray-500">
+                載入中...
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden p-2 lg:p-4 gap-4 max-w-screen-2xl mx-auto w-full">
+        
+        <!-- Map Container -->
+        <div class="w-full lg:w-2/3 h-1/2 lg:h-full relative bg-gray-200 rounded-xl overflow-hidden z-0 shadow-inner">
+            <div id="map"></div>
+            <!-- AQI Legend -->
+            <div class="absolute bottom-4 left-4 z-[400] bg-white/90 backdrop-blur-sm p-3 rounded-lg shadow-lg text-xs font-medium">
+                <div class="mb-1 text-gray-600">AQI 指標</div>
+                <div class="flex flex-col gap-1">
+                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-[#00e800]"></span> 0-50 良好</div>
+                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-[#ffff00]"></span> 51-100 普通</div>
+                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-[#ff7e00]"></span> 101-150 敏感族群不健康</div>
+                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-[#ff0000]"></span> 151-200 對所有族群不健康</div>
+                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-[#8f3f97]"></span> 201-300 非常不健康</div>
+                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-[#7e0023]"></span> 301+ 危害</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Details Panel -->
+        <div class="w-full lg:w-1/3 h-1/2 lg:h-full bg-white rounded-xl shadow-lg flex flex-col overflow-hidden border border-gray-200">
+            
+            <!-- Default Empty State -->
+            <div id="empty-state" class="flex-1 flex flex-col items-center justify-center text-gray-400 p-8 text-center">
+                <i class="fa-solid fa-map-location-dot text-6xl mb-4 text-gray-300"></i>
+                <p class="text-lg">請在地圖上點擊測站<br>以查看詳細空氣品質資料</p>
+            </div>
+
+            <!-- Data State (Hidden by default) -->
+            <div id="data-state" class="hidden flex-col h-full">
+                <!-- Selected Station Header -->
+                <div class="bg-gray-50 p-5 border-b border-gray-100">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="text-sm font-medium text-gray-500 mb-1" id="detail-county">縣市</div>
+                            <h2 class="text-3xl font-extrabold text-gray-800" id="detail-sitename">測站名稱</h2>
+                            <div class="text-xs text-gray-400 mt-1">測站編號: <span id="detail-siteid"></span></div>
+                        </div>
+                        <div class="text-right flex flex-col items-end">
+                            <div class="text-sm font-semibold text-gray-600 mb-1">AQI</div>
+                            <div id="detail-aqi-box" class="text-3xl font-black px-4 py-2 rounded-lg text-white shadow-sm flex items-center justify-center min-w-[80px]">
+                                00
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 flex items-center gap-3">
+                        <span id="detail-status-badge" class="px-3 py-1 rounded-full text-sm font-medium bg-gray-200 text-gray-700">
+                            狀態
+                        </span>
+                        <span class="text-sm text-gray-500">主要污染物: <strong id="detail-pollutant" class="text-gray-700">無</strong></span>
+                    </div>
+                </div>
+
+                <!-- Scrollable Details List -->
+                <div class="flex-1 overflow-y-auto details-scroll p-4 bg-white">
+                    <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 border-b pb-1">懸浮微粒</h3>
+                    <div class="grid grid-cols-2 gap-3 mb-6">
+                        <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <div class="text-xs text-gray-500 mb-1">PM2.5 (細懸浮微粒)</div>
+                            <div class="text-lg font-semibold text-gray-800"><span id="detail-pm25">-</span> <span class="text-xs font-normal text-gray-400">μg/m³</span></div>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <div class="text-xs text-gray-500 mb-1">PM2.5 移動平均</div>
+                            <div class="text-lg font-semibold text-gray-800"><span id="detail-pm25_avg">-</span> <span class="text-xs font-normal text-gray-400">μg/m³</span></div>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <div class="text-xs text-gray-500 mb-1">PM10 (懸浮微粒)</div>
+                            <div class="text-lg font-semibold text-gray-800"><span id="detail-pm10">-</span> <span class="text-xs font-normal text-gray-400">μg/m³</span></div>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <div class="text-xs text-gray-500 mb-1">PM10 移動平均</div>
+                            <div class="text-lg font-semibold text-gray-800"><span id="detail-pm10_avg">-</span> <span class="text-xs font-normal text-gray-400">μg/m³</span></div>
+                        </div>
+                    </div>
+
+                    <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 border-b pb-1">氣體污染物</h3>
+                    <div class="grid grid-cols-2 gap-3 mb-6">
+                        <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <div class="text-xs text-gray-500 mb-1">O3 (臭氧)</div>
+                            <div class="text-lg font-semibold text-gray-800"><span id="detail-o3">-</span> <span class="text-xs font-normal text-gray-400">ppb</span></div>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <div class="text-xs text-gray-500 mb-1">O3 8小時均值</div>
+                            <div class="text-lg font-semibold text-gray-800"><span id="detail-o3_8hr">-</span> <span class="text-xs font-normal text-gray-400">ppb</span></div>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <div class="text-xs text-gray-500 mb-1">CO (一氧化碳)</div>
+                            <div class="text-lg font-semibold text-gray-800"><span id="detail-co">-</span> <span class="text-xs font-normal text-gray-400">ppm</span></div>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <div class="text-xs text-gray-500 mb-1">CO 8小時均值</div>
+                            <div class="text-lg font-semibold text-gray-800"><span id="detail-co_8hr">-</span> <span class="text-xs font-normal text-gray-400">ppm</span></div>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <div class="text-xs text-gray-500 mb-1">SO2 (二氧化硫)</div>
+                            <div class="text-lg font-semibold text-gray-800"><span id="detail-so2">-</span> <span class="text-xs font-normal text-gray-400">ppb</span></div>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <div class="text-xs text-gray-500 mb-1">SO2 移動平均</div>
+                            <div class="text-lg font-semibold text-gray-800"><span id="detail-so2_avg">-</span> <span class="text-xs font-normal text-gray-400">ppb</span></div>
+                        </div>
+                    </div>
+
+                    <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 border-b pb-1">氮氧化物</h3>
+                    <div class="grid grid-cols-3 gap-3 mb-6">
+                        <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <div class="text-xs text-gray-500 mb-1">NOx</div>
+                            <div class="text-base font-semibold text-gray-800"><span id="detail-nox">-</span></div>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <div class="text-xs text-gray-500 mb-1">NO</div>
+                            <div class="text-base font-semibold text-gray-800"><span id="detail-no">-</span></div>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <div class="text-xs text-gray-500 mb-1">NO2</div>
+                            <div class="text-base font-semibold text-gray-800"><span id="detail-no2">-</span></div>
+                        </div>
+                        <div class="col-span-3 text-right text-xs text-gray-400 mt-[-8px]">單位: ppb</div>
+                    </div>
+
+                    <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 border-b pb-1">氣象資訊</h3>
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <div class="bg-gray-50 p-3 rounded-lg border border-gray-100 flex items-center gap-3">
+                            <i class="fa-solid fa-wind text-xl text-gray-400"></i>
+                            <div>
+                                <div class="text-xs text-gray-500">風速</div>
+                                <div class="text-base font-semibold text-gray-800"><span id="detail-wind_speed">-</span> <span class="text-xs font-normal">m/s</span></div>
+                            </div>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-lg border border-gray-100 flex items-center gap-3">
+                            <i class="fa-regular fa-compass text-xl text-gray-400"></i>
+                            <div>
+                                <div class="text-xs text-gray-500">風向</div>
+                                <div class="text-base font-semibold text-gray-800"><span id="detail-wind_direc">-</span> <span class="text-xs font-normal">deg</span></div>
+                            </div>
+                        </div>
+                        <div class="col-span-2 bg-gray-50 p-3 rounded-lg border border-gray-100 flex items-center gap-3">
+                            <i class="fa-solid fa-location-crosshairs text-xl text-gray-400"></i>
+                            <div>
+                                <div class="text-xs text-gray-500">座標 (經緯度)</div>
+                                <div class="text-xs font-mono text-gray-600"><span id="detail-longitude">-</span>, <span id="detail-latitude">-</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <script>
+        // Data provided by the user
+        const aqiData = [
+            {"sitename": "基隆", "county": "基隆市", "aqi": "58", "pollutant": "細懸浮微粒", "status": "普通", "so2": "0.7", "co": "0.37", "o3": "20", "o3_8hr": "19", "pm10": "22", "pm2.5": "20", "no2": "12", "nox": "16.3", "no": "4", "wind_speed": "0.9", "wind_direc": "301", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "15", "pm10_avg": "22", "so2_avg": "0", "longitude": "121.760056", "latitude": "25.129167", "siteid": "1"},
+            {"sitename": "汐止", "county": "新北市", "aqi": "73", "pollutant": "細懸浮微粒", "status": "普通", "so2": "0.9", "co": "0.32", "o3": "20", "o3_8hr": "16", "pm10": "23", "pm2.5": "18", "no2": "13", "nox": "18.2", "no": "4.9", "wind_speed": "1.6", "wind_direc": "46", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.2", "pm2.5_avg": "20.7", "pm10_avg": "26", "so2_avg": "1", "longitude": "121.64081", "latitude": "25.06624", "siteid": "2"},
+            {"sitename": "新店", "county": "新北市", "aqi": "62", "pollutant": "細懸浮微粒", "status": "普通", "so2": "0.9", "co": "0.39", "o3": "16", "o3_8hr": "14", "pm10": "25", "pm2.5": "18", "no2": "11", "nox": "15.1", "no": "4", "wind_speed": "0.9", "wind_direc": "74", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.2", "pm2.5_avg": "16.5", "pm10_avg": "25", "so2_avg": "1", "longitude": "121.537778", "latitude": "24.977222", "siteid": "4"},
+            {"sitename": "土城", "county": "新北市", "aqi": "88", "pollutant": "細懸浮微粒", "status": "普通", "so2": "0", "co": "0.49", "o3": "16", "o3_8hr": "12", "pm10": "29", "pm2.5": "21", "no2": "13", "nox": "16.1", "no": "2.7", "wind_speed": "1.6", "wind_direc": "30", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "25.9", "pm10_avg": "50", "so2_avg": "0", "longitude": "121.451861", "latitude": "24.982528", "siteid": "5"},
+            {"sitename": "板橋", "county": "新北市", "aqi": "94", "pollutant": "細懸浮微粒", "status": "普通", "so2": "0.8", "co": "0.54", "o3": "15", "o3_8hr": "12", "pm10": "30", "pm2.5": "22", "no2": "14", "nox": "18.9", "no": "4.5", "wind_speed": "1.9", "wind_direc": "29", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.4", "pm2.5_avg": "28.2", "pm10_avg": "41", "so2_avg": "1", "longitude": "121.458667", "latitude": "25.012972", "siteid": "6"},
+            {"sitename": "新莊", "county": "新北市", "aqi": "92", "pollutant": "細懸浮微粒", "status": "普通", "so2": "0.8", "co": "0.52", "o3": "6", "o3_8hr": "10", "pm10": "54", "pm2.5": "32", "no2": "24", "nox": "37.9", "no": "13.2", "wind_speed": "2", "wind_direc": "45", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "27.3", "pm10_avg": "44", "so2_avg": "0", "longitude": "121.4325", "latitude": "25.037972", "siteid": "7"},
+            {"sitename": "菜寮", "county": "新北市", "aqi": "85", "pollutant": "細懸浮微粒", "status": "普通", "so2": "0.5", "co": "0.47", "o3": "11", "o3_8hr": "14", "pm10": "39", "pm2.5": "28", "no2": "18", "nox": "24.1", "no": "5.4", "wind_speed": "1.3", "wind_direc": "72", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "25", "pm10_avg": "38", "so2_avg": "0", "longitude": "121.481028", "latitude": "25.06895", "siteid": "8"},
+            {"sitename": "林口", "county": "新北市", "aqi": "81", "pollutant": "細懸浮微粒", "status": "普通", "so2": "1.3", "co": "0.39", "o3": "15", "o3_8hr": "9", "pm10": "49", "pm2.5": "31", "no2": "15", "nox": "19.5", "no": "4.1", "wind_speed": "1", "wind_direc": "65", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.4", "pm2.5_avg": "23.3", "pm10_avg": "41", "so2_avg": "1", "longitude": "121.36548982", "latitude": "25.07798949", "siteid": "9"},
+            {"sitename": "淡水", "county": "新北市", "aqi": "84", "pollutant": "細懸浮微粒", "status": "普通", "so2": "0.8", "co": "0.45", "o3": "19", "o3_8hr": "14", "pm10": "40", "pm2.5": "32", "no2": "14", "nox": "19.1", "no": "5", "wind_speed": "", "wind_direc": "", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "24.5", "pm10_avg": "33", "so2_avg": "1", "longitude": "121.449239", "latitude": "25.1645", "siteid": "10"},
+            {"sitename": "士林", "county": "臺北市", "aqi": "71", "pollutant": "細懸浮微粒", "status": "普通", "so2": "0", "co": "0.36", "o3": "19", "o3_8hr": "16", "pm10": "35", "pm2.5": "21", "no2": "12", "nox": "15.2", "no": "2.5", "wind_speed": "0.2", "wind_direc": "225", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "19.9", "pm10_avg": "28", "so2_avg": "0", "longitude": "121.51666356", "latitude": "25.10334003", "siteid": "11"},
+            {"sitename": "中山", "county": "臺北市", "aqi": "89", "pollutant": "細懸浮微粒", "status": "普通", "so2": "0.6", "co": "0.63", "o3": "11", "o3_8hr": "15", "pm10": "43", "pm2.5": "30", "no2": "19", "nox": "29.9", "no": "10.8", "wind_speed": "0.9", "wind_direc": "23", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "26.5", "pm10_avg": "36", "so2_avg": "1", "longitude": "121.526528", "latitude": "25.062361", "siteid": "12"},
+            {"sitename": "萬華", "county": "臺北市", "aqi": "86", "pollutant": "細懸浮微粒", "status": "普通", "so2": "1.4", "co": "0.54", "o3": "6", "o3_8hr": "14", "pm10": "40", "pm2.5": "26", "no2": "24", "nox": "36.2", "no": "11.9", "wind_speed": "1.2", "wind_direc": "56", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "25.4", "pm10_avg": "36", "so2_avg": "1", "longitude": "121.507972", "latitude": "25.046503", "siteid": "13"},
+            {"sitename": "古亭", "county": "臺北市", "aqi": "67", "pollutant": "細懸浮微粒", "status": "普通", "so2": "1.1", "co": "0.43", "o3": "14", "o3_8hr": "15", "pm10": "34", "pm2.5": "17", "no2": "12", "nox": "15.5", "no": "2.8", "wind_speed": "0.6", "wind_direc": "51", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "18.2", "pm10_avg": "32", "so2_avg": "1", "longitude": "121.529556", "latitude": "25.020608", "siteid": "14"},
+            {"sitename": "松山", "county": "臺北市", "aqi": "78", "pollutant": "細懸浮微粒", "status": "普通", "so2": "1.8", "co": "0.42", "o3": "13", "o3_8hr": "16", "pm10": "37", "pm2.5": "29", "no2": "17", "nox": "26.2", "no": "8.5", "wind_speed": "1.2", "wind_direc": "66", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.2", "pm2.5_avg": "22.3", "pm10_avg": "28", "so2_avg": "2", "longitude": "121.578611", "latitude": "25.05", "siteid": "15"},
+            {"sitename": "大同", "county": "臺北市", "aqi": "88", "pollutant": "細懸浮微粒", "status": "普通", "so2": "1.3", "co": "0.84", "o3": "6", "o3_8hr": "13", "pm10": "29", "pm2.5": "29", "no2": "25", "nox": "55.6", "no": "30", "wind_speed": "-", "wind_direc": "-", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.5", "pm2.5_avg": "26.1", "pm10_avg": "28", "so2_avg": "1", "longitude": "121.51342074", "latitude": "25.06331455", "siteid": "16"},
+            {"sitename": "桃園", "county": "桃園市", "aqi": "112", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "0.1", "co": "0.5", "o3": "18", "o3_8hr": "16", "pm10": "42", "pm2.5": "28", "no2": "14", "nox": "18.5", "no": "3.8", "wind_speed": "1.4", "wind_direc": "84", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.4", "pm2.5_avg": "35", "pm10_avg": "59", "so2_avg": "0", "longitude": "121.30500531", "latitude": "24.9947107", "siteid": "17"},
+            {"sitename": "大園", "county": "桃園市", "aqi": "111", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "5.1", "co": "0.46", "o3": "12", "o3_8hr": "10", "pm10": "58", "pm2.5": "35", "no2": "34", "nox": "53.9", "no": "19.3", "wind_speed": "2.3", "wind_direc": "24", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.4", "pm2.5_avg": "34.6", "pm10_avg": "59", "so2_avg": "1", "longitude": "121.20251473", "latitude": "25.06100357", "siteid": "18"},
+            {"sitename": "觀音", "county": "桃園市", "aqi": "112", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "1.1", "co": "0.35", "o3": "27", "o3_8hr": "19", "pm10": "43", "pm2.5": "32", "no2": "16", "nox": "20.8", "no": "3.9", "wind_speed": "2.6", "wind_direc": "63", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.4", "pm2.5_avg": "34.8", "pm10_avg": "51", "so2_avg": "0", "longitude": "121.08283092", "latitude": "25.03556747", "siteid": "19"},
+            {"sitename": "平鎮", "county": "桃園市", "aqi": "113", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "0.2", "co": "0.55", "o3": "20", "o3_8hr": "22", "pm10": "51", "pm2.5": "34", "no2": "15", "nox": "18.8", "no": "3.2", "wind_speed": "1", "wind_direc": "63", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.4", "pm2.5_avg": "35.2", "pm10_avg": "58", "so2_avg": "0", "longitude": "121.203986", "latitude": "24.952786", "siteid": "20"},
+            {"sitename": "龍潭", "county": "桃園市", "aqi": "89", "pollutant": "細懸浮微粒", "status": "普通", "so2": "0.4", "co": "0.4", "o3": "19", "o3_8hr": "16", "pm10": "43", "pm2.5": "32", "no2": "11", "nox": "14.1", "no": "2.8", "wind_speed": "2.4", "wind_direc": "80", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "26.4", "pm10_avg": "37", "so2_avg": "0", "longitude": "121.21645772", "latitude": "24.86400048", "siteid": "21"},
+            {"sitename": "湖口", "county": "新竹縣", "aqi": "99", "pollutant": "細懸浮微粒", "status": "普通", "so2": "0.6", "co": "0.38", "o3": "31", "o3_8hr": "21", "pm10": "41", "pm2.5": "30", "no2": "12", "nox": "15", "no": "2.6", "wind_speed": "2.3", "wind_direc": "67", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "29.9", "pm10_avg": "48", "so2_avg": "0", "longitude": "121.03886894", "latitude": "24.90009696", "siteid": "22"},
+            {"sitename": "竹東", "county": "新竹縣", "aqi": "93", "pollutant": "細懸浮微粒", "status": "普通", "so2": "1", "co": "0.28", "o3": "21", "o3_8hr": "11", "pm10": "20", "pm2.5": "21", "no2": "6", "nox": "7.9", "no": "1.9", "wind_speed": "1.2", "wind_direc": "252", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.2", "pm2.5_avg": "27.7", "pm10_avg": "34", "so2_avg": "1", "longitude": "121.08895493", "latitude": "24.74091408", "siteid": "23"},
+            {"sitename": "新竹", "county": "新竹市", "aqi": "116", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "0.7", "co": "0.43", "o3": "25", "o3_8hr": "16", "pm10": "38", "pm2.5": "25", "no2": "14", "nox": "18.1", "no": "4", "wind_speed": "1.2", "wind_direc": "64", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "36.7", "pm10_avg": "55", "so2_avg": "1", "longitude": "120.97236752", "latitude": "24.8056356", "siteid": "24"},
+            {"sitename": "頭份", "county": "苗栗縣", "aqi": "100", "pollutant": "細懸浮微粒", "status": "普通", "so2": "1.3", "co": "0.34", "o3": "29", "o3_8hr": "21", "pm10": "37", "pm2.5": "26", "no2": "11", "nox": "15.5", "no": "4.5", "wind_speed": "1.3", "wind_direc": "64", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "30.4", "pm10_avg": "49", "so2_avg": "1", "longitude": "120.89869286", "latitude": "24.69690679", "siteid": "25"},
+            {"sitename": "苗栗", "county": "苗栗縣", "aqi": "99", "pollutant": "細懸浮微粒", "status": "普通", "so2": "0.8", "co": "0.26", "o3": "36", "o3_8hr": "29", "pm10": "34", "pm2.5": "23", "no2": "6", "nox": "8.3", "no": "2.1", "wind_speed": "1.3", "wind_direc": "18", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.2", "pm2.5_avg": "30", "pm10_avg": "38", "so2_avg": "1", "longitude": "120.82011468", "latitude": "24.56499183", "siteid": "26"},
+            {"sitename": "三義", "county": "苗栗縣", "aqi": "69", "pollutant": "細懸浮微粒", "status": "普通", "so2": "1.2", "co": "0.26", "o3": "29", "o3_8hr": "21", "pm10": "23", "pm2.5": "20", "no2": "2", "nox": "3.3", "no": "1.2", "wind_speed": "2.6", "wind_direc": "5", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.2", "pm2.5_avg": "18.9", "pm10_avg": "23", "so2_avg": "0", "longitude": "120.75956754", "latitude": "24.38248443", "siteid": "27"},
+            {"sitename": "豐原", "county": "臺中市", "aqi": "79", "pollutant": "細懸浮微粒", "status": "普通", "so2": "1.7", "co": "0.65", "o3": "26", "o3_8hr": "22", "pm10": "44", "pm2.5": "28", "no2": "20", "nox": "28.8", "no": "8", "wind_speed": "1.4", "wind_direc": "195", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "22.7", "pm10_avg": "31", "so2_avg": "1", "longitude": "120.74252414", "latitude": "24.25699731", "siteid": "28"},
+            {"sitename": "沙鹿", "county": "臺中市", "aqi": "116", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "1.7", "co": "0.39", "o3": "36", "o3_8hr": "26", "pm10": "67", "pm2.5": "46", "no2": "11", "nox": "12.8", "no": "1.7", "wind_speed": "2", "wind_direc": "338", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "36.4", "pm10_avg": "66", "so2_avg": "1", "longitude": "120.568794", "latitude": "24.225628", "siteid": "29"},
+            {"sitename": "大里", "county": "臺中市", "aqi": "98", "pollutant": "細懸浮微粒", "status": "普通", "so2": "1.2", "co": "0.64", "o3": "15", "o3_8hr": "10", "pm10": "55", "pm2.5": "37", "no2": "17", "nox": "26.9", "no": "9.2", "wind_speed": "0.7", "wind_direc": "289", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.4", "pm2.5_avg": "29.6", "pm10_avg": "51", "so2_avg": "1", "longitude": "120.67844444", "latitude": "24.09961111", "siteid": "30"},
+            {"sitename": "忠明", "county": "臺中市", "aqi": "100", "pollutant": "細懸浮微粒", "status": "普通", "so2": "1.8", "co": "0.56", "o3": "20", "o3_8hr": "12", "pm10": "51", "pm2.5": "33", "no2": "21", "nox": "29.8", "no": "8.5", "wind_speed": "0.9", "wind_direc": "281", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.4", "pm2.5_avg": "30.3", "pm10_avg": "51", "so2_avg": "1", "longitude": "120.641092", "latitude": "24.151958", "siteid": "31"},
+            {"sitename": "西屯", "county": "臺中市", "aqi": "104", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "2.1", "co": "0.51", "o3": "25", "o3_8hr": "14", "pm10": "63", "pm2.5": "40", "no2": "19", "nox": "24.3", "no": "5.3", "wind_speed": "1.2", "wind_direc": "43", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.4", "pm2.5_avg": "31.9", "pm10_avg": "57", "so2_avg": "1", "longitude": "120.616917", "latitude": "24.162197", "siteid": "32"},
+            {"sitename": "彰化", "county": "彰化縣", "aqi": "110", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "1.4", "co": "0.59", "o3": "19", "o3_8hr": "19", "pm10": "56", "pm2.5": "41", "no2": "19", "nox": "26.5", "no": "7.4", "wind_speed": "1.2", "wind_direc": "37", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.4", "pm2.5_avg": "34.2", "pm10_avg": "58", "so2_avg": "1", "longitude": "120.541519", "latitude": "24.066", "siteid": "33"},
+            {"sitename": "線西", "county": "彰化縣", "aqi": "116", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "1.9", "co": "0.47", "o3": "32", "o3_8hr": "30", "pm10": "75", "pm2.5": "47", "no2": "13", "nox": "15.7", "no": "2.6", "wind_speed": "1.9", "wind_direc": "34", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "36.4", "pm10_avg": "67", "so2_avg": "1", "longitude": "120.469061", "latitude": "24.131672", "siteid": "34"},
+            {"sitename": "二林", "county": "彰化縣", "aqi": "125", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "3", "co": "0.47", "o3": "35", "o3_8hr": "20", "pm10": "91", "pm2.5": "52", "no2": "7", "nox": "9.3", "no": "1.7", "wind_speed": "2.1", "wind_direc": "34", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "40.1", "pm10_avg": "85", "so2_avg": "0", "longitude": "120.409653", "latitude": "23.925175", "siteid": "35"},
+            {"sitename": "南投", "county": "南投縣", "aqi": "88", "pollutant": "細懸浮微粒", "status": "普通", "so2": "0.9", "co": "0.42", "o3": "21", "o3_8hr": "10", "pm10": "36", "pm2.5": "23", "no2": "9", "nox": "14.4", "no": "4.7", "wind_speed": "1", "wind_direc": "74", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "26", "pm10_avg": "41", "so2_avg": "1", "longitude": "120.685306", "latitude": "23.913", "siteid": "36"},
+            {"sitename": "斗六", "county": "雲林縣", "aqi": "123", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "2.3", "co": "0.32", "o3": "25", "o3_8hr": "14", "pm10": "60", "pm2.5": "32", "no2": "7", "nox": "11.7", "no": "4.4", "wind_speed": "1.1", "wind_direc": "40", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "39.5", "pm10_avg": "69", "so2_avg": "1", "longitude": "120.544994", "latitude": "23.711853", "siteid": "37"},
+            {"sitename": "崙背", "county": "雲林縣", "aqi": "135", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "2.5", "co": "0.54", "o3": "31", "o3_8hr": "21", "pm10": "90", "pm2.5": "47", "no2": "9", "nox": "12.2", "no": "2.6", "wind_speed": "1.4", "wind_direc": "316", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.4", "pm2.5_avg": "44.3", "pm10_avg": "84", "so2_avg": "0", "longitude": "120.348742", "latitude": "23.757547", "siteid": "38"},
+            {"sitename": "新港", "county": "嘉義縣", "aqi": "131", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "3.7", "co": "0.48", "o3": "29", "o3_8hr": "18", "pm10": "99", "pm2.5": "55", "no2": "10", "nox": "13.4", "no": "3", "wind_speed": "2.2", "wind_direc": "314", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "42.5", "pm10_avg": "77", "so2_avg": "1", "longitude": "120.345531", "latitude": "23.554839", "siteid": "39"},
+            {"sitename": "朴子", "county": "嘉義縣", "aqi": "124", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "3.1", "co": "0.55", "o3": "32", "o3_8hr": "19", "pm10": "93", "pm2.5": "48", "no2": "10", "nox": "13", "no": "2.4", "wind_speed": "1.4", "wind_direc": "325", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "39.7", "pm10_avg": "73", "so2_avg": "1", "longitude": "120.2478", "latitude": "23.46538", "siteid": "40"},
+            {"sitename": "臺西", "county": "雲林縣", "aqi": "123", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "1.6", "co": "0.28", "o3": "37", "o3_8hr": "24", "pm10": "64", "pm2.5": "33", "no2": "7", "nox": "8.5", "no": "1.2", "wind_speed": "2.2", "wind_direc": "20", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "39.5", "pm10_avg": "76", "so2_avg": "1", "longitude": "120.19933333", "latitude": "23.702175", "siteid": "41"},
+            {"sitename": "嘉義", "county": "嘉義市", "aqi": "121", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "2", "co": "0.52", "o3": "24", "o3_8hr": "17", "pm10": "61", "pm2.5": "35", "no2": "14", "nox": "18.4", "no": "4.4", "wind_speed": "1.8", "wind_direc": "344", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.4", "pm2.5_avg": "38.8", "pm10_avg": "67", "so2_avg": "1", "longitude": "120.44125148", "latitude": "23.46477865", "siteid": "42"},
+            {"sitename": "新營", "county": "臺南市", "aqi": "111", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "2.2", "co": "0.43", "o3": "23", "o3_8hr": "17", "pm10": "66", "pm2.5": "36", "no2": "15", "nox": "19.5", "no": "4.5", "wind_speed": "1.7", "wind_direc": "9", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "34.4", "pm10_avg": "70", "so2_avg": "1", "longitude": "120.31725", "latitude": "23.305633", "siteid": "43"},
+            {"sitename": "善化", "county": "臺南市", "aqi": "110", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "7.2", "co": "0.36", "o3": "24", "o3_8hr": "15", "pm10": "64", "pm2.5": "36", "no2": "10", "nox": "15.3", "no": "4.8", "wind_speed": "0.8", "wind_direc": "229", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "34.1", "pm10_avg": "63", "so2_avg": "1", "longitude": "120.29740529", "latitude": "23.11337642", "siteid": "44"},
+            {"sitename": "安南", "county": "臺南市", "aqi": "131", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "4.1", "co": "0.61", "o3": "15", "o3_8hr": "14", "pm10": "81", "pm2.5": "52", "no2": "31", "nox": "48.8", "no": "17.6", "wind_speed": "1.4", "wind_direc": "315", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.4", "pm2.5_avg": "42.6", "pm10_avg": "76", "so2_avg": "1", "longitude": "120.2175", "latitude": "23.048197", "siteid": "45"},
+            {"sitename": "臺南", "county": "臺南市", "aqi": "122", "pollutant": "細懸浮微粒", "status": "對敏感族群不健康", "so2": "2", "co": "0.59", "o3": "26", "o3_8hr": "13", "pm10": "67", "pm2.5": "39", "no2": "28", "nox": "34.9", "no": "6.8", "wind_speed": "0.6", "wind_direc": "27", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.4", "pm2.5_avg": "39.2", "pm10_avg": "77", "so2_avg": "1", "longitude": "120.21947897", "latitude": "22.98928311", "siteid": "46"},
+            {"sitename": "美濃", "county": "高雄市", "aqi": "56", "pollutant": "細懸浮微粒", "status": "普通", "so2": "0.8", "co": "0.27", "o3": "36", "o3_8hr": "23", "pm10": "30", "pm2.5": "17", "no2": "5", "nox": "6.1", "no": "1", "wind_speed": "0.7", "wind_direc": "202", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.2", "pm2.5_avg": "14.3", "pm10_avg": "29", "so2_avg": "0", "longitude": "120.530542", "latitude": "22.883583", "siteid": "47"},
+            {"sitename": "橋頭", "county": "高雄市", "aqi": "95", "pollutant": "細懸浮微粒", "status": "普通", "so2": "2.1", "co": "0.4", "o3": "28", "o3_8hr": "18", "pm10": "47", "pm2.5": "28", "no2": "14", "nox": "19.3", "no": "4.4", "wind_speed": "0.8", "wind_direc": "30", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "28.6", "pm10_avg": "49", "so2_avg": "1", "longitude": "120.305689", "latitude": "22.757506", "siteid": "48"},
+            {"sitename": "仁武", "county": "高雄市", "aqi": "91", "pollutant": "細懸浮微粒", "status": "普通", "so2": "2.3", "co": "0.4", "o3": "29", "o3_8hr": "19", "pm10": "50", "pm2.5": "25", "no2": "23", "nox": "25.7", "no": "2", "wind_speed": "1.1", "wind_direc": "150", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "27.2", "pm10_avg": "49", "so2_avg": "1", "longitude": "120.332631", "latitude": "22.689056", "siteid": "49"},
+            {"sitename": "鳳山", "county": "高雄市", "aqi": "83", "pollutant": "細懸浮微粒", "status": "普通", "so2": "2.9", "co": "0.4", "o3": "36", "o3_8hr": "28", "pm10": "34", "pm2.5": "17", "no2": "", "nox": "", "no": "", "wind_speed": "0.6", "wind_direc": "134", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "24.2", "pm10_avg": "40", "so2_avg": "1", "longitude": "120.357422", "latitude": "22.628126", "siteid": "50"},
+            {"sitename": "大寮", "county": "高雄市", "aqi": "92", "pollutant": "細懸浮微粒", "status": "普通", "so2": "1.5", "co": "0.31", "o3": "27", "o3_8hr": "22", "pm10": "43", "pm2.5": "22", "no2": "10", "nox": "14.9", "no": "4.4", "wind_speed": "1.5", "wind_direc": "84", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "27.4", "pm10_avg": "51", "so2_avg": "1", "longitude": "120.425311", "latitude": "22.56413611", "siteid": "51"},
+            {"sitename": "林園", "county": "高雄市", "aqi": "77", "pollutant": "細懸浮微粒", "status": "普通", "so2": "1.7", "co": "0.27", "o3": "31", "o3_8hr": "25", "pm10": "42", "pm2.5": "22", "no2": "5", "nox": "6.8", "no": "1", "wind_speed": "1.8", "wind_direc": "98", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.2", "pm2.5_avg": "21.9", "pm10_avg": "50", "so2_avg": "1", "longitude": "120.41175", "latitude": "22.4795", "siteid": "52"},
+            {"sitename": "楠梓", "county": "高雄市", "aqi": "77", "pollutant": "細懸浮微粒", "status": "普通", "so2": "1.9", "co": "0.34", "o3": "26", "o3_8hr": "18", "pm10": "42", "pm2.5": "15", "no2": "24", "nox": "40.1", "no": "15.5", "wind_speed": "0.8", "wind_direc": "359", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "22.1", "pm10_avg": "52", "so2_avg": "1", "longitude": "120.328289", "latitude": "22.733667", "siteid": "53"},
+            {"sitename": "左營", "county": "高雄市", "aqi": "78", "pollutant": "細懸浮微粒", "status": "普通", "so2": "1.3", "co": "0.45", "o3": "34", "o3_8hr": "23", "pm10": "35", "pm2.5": "19", "no2": "18", "nox": "21.4", "no": "3.3", "wind_speed": "1.4", "wind_direc": "43", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.4", "pm2.5_avg": "22.5", "pm10_avg": "45", "so2_avg": "1", "longitude": "120.292917", "latitude": "22.674861", "siteid": "54"},
+            {"sitename": "前金", "county": "高雄市", "aqi": "74", "pollutant": "細懸浮微粒", "status": "普通", "so2": "0.5", "co": "0.37", "o3": "38", "o3_8hr": "32", "pm10": "36", "pm2.5": "13", "no2": "15", "nox": "18.3", "no": "2.7", "wind_speed": "0.9", "wind_direc": "118", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "20.9", "pm10_avg": "43", "so2_avg": "1", "longitude": "120.28676111", "latitude": "22.63390278", "siteid": "56"},
+            {"sitename": "前鎮", "county": "高雄市", "aqi": "75", "pollutant": "細懸浮微粒", "status": "普通", "so2": "1.4", "co": "0.55", "o3": "35", "o3_8hr": "28", "pm10": "42", "pm2.5": "18", "no2": "17", "nox": "20.6", "no": "3.1", "wind_speed": "1.2", "wind_direc": "337", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.4", "pm2.5_avg": "21.2", "pm10_avg": "46", "so2_avg": "1", "longitude": "120.30833356", "latitude": "22.6044507", "siteid": "57"},
+            {"sitename": "小港", "county": "高雄市", "aqi": "82", "pollutant": "細懸浮微粒", "status": "普通", "so2": "2.2", "co": "0.33", "o3": "33", "o3_8hr": "25", "pm10": "30", "pm2.5": "21", "no2": "13", "nox": "17.5", "no": "3.9", "wind_speed": "0.9", "wind_direc": "352", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.3", "pm2.5_avg": "23.7", "pm10_avg": "45", "so2_avg": "1", "longitude": "120.337736", "latitude": "22.565833", "siteid": "58"},
+            {"sitename": "屏東", "county": "屏東縣", "aqi": "80", "pollutant": "細懸浮微粒", "status": "普通", "so2": "0.9", "co": "0.35", "o3": "29", "o3_8hr": "24", "pm10": "42", "pm2.5": "21", "no2": "10", "nox": "13.5", "no": "3.3", "wind_speed": "0.9", "wind_direc": "181", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.2", "pm2.5_avg": "23.2", "pm10_avg": "43", "so2_avg": "1", "longitude": "120.488033", "latitude": "22.673081", "siteid": "59"},
+            {"sitename": "潮州", "county": "屏東縣", "aqi": "71", "pollutant": "細懸浮微粒", "status": "普通", "so2": "", "co": "0.22", "o3": "39", "o3_8hr": "16", "pm10": "42", "pm2.5": "18", "no2": "3", "nox": "4.7", "no": "1.6", "wind_speed": "1.3", "wind_direc": "337", "publishtime": "2026/03/23 09:00:00", "co_8hr": "0.2", "pm2.5_avg": "19.7", "pm10_avg": "38", "so2_avg": "0", "longitude": "120.561175", "latitude": "22.523108", "siteid": "60"},
+            {"sitename": "恆春", "county": "屏東縣", "aqi": "28", "pollutant": "", "status": "良好", "so2": "0.8", "co": "0.15", "o3": "33", "o3_8hr": "30", "pm10": "12", "pm2.5": "8", "no2": "0", "nox": "0.1", "no": "0", "wind_speed": "1.6", "wind_direc": "36", "publishtime": "2026/03/23 09:00:00", "co_8hr": "", "pm2.5_avg": "", "pm10_avg": "", "so2_avg": "", "longitude": "120.786944", "latitude": "22.003889", "siteid": "61"}
+        ];
+
+        // 取得 AQI 顏色與樣式
+        function getAQIStyle(aqi) {
+            const val = parseInt(aqi);
+            if (isNaN(val)) return { color: '#9ca3af', bgColor: 'bg-gray-400', textClass: 'text-gray-800' }; // Invalid
+            
+            if (val <= 50) return { color: '#00e800', bgColor: 'bg-[#00e800]', textClass: 'text-gray-800' };
+            if (val <= 100) return { color: '#ffff00', bgColor: 'bg-[#ffff00]', textClass: 'text-gray-800' };
+            if (val <= 150) return { color: '#ff7e00', bgColor: 'bg-[#ff7e00]', textClass: 'text-white' };
+            if (val <= 200) return { color: '#ff0000', bgColor: 'bg-[#ff0000]', textClass: 'text-white' };
+            if (val <= 300) return { color: '#8f3f97', bgColor: 'bg-[#8f3f97]', textClass: 'text-white' };
+            return { color: '#7e0023', bgColor: 'bg-[#7e0023]', textClass: 'text-white' };
+        }
+
+        // 初始化地圖
+        // 使用 CartoDB 的 Positron 灰色底圖來符合「現代灰色」的設計風格
+        const map = L.map('map').setView([23.7, 120.9], 7);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            subdomains: 'abcd',
+            maxZoom: 20
+        }).addTo(map);
+
+        let activeMarker = null;
+        const markers = {};
+
+        // 輔助函數：處理空值
+        const displayVal = (val) => (val && val.trim() !== "") ? val : "-";
+
+        // 更新右側面板資料
+        function updateDetails(station) {
+            // 切換顯示狀態
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('data-state').classList.remove('hidden');
+            document.getElementById('data-state').classList.add('flex');
+
+            // 基本資訊
+            document.getElementById('detail-sitename').textContent = station.sitename;
+            document.getElementById('detail-county').textContent = station.county;
+            document.getElementById('detail-siteid').textContent = station.siteid;
+            
+            // AQI 區塊
+            const aqiStyle = getAQIStyle(station.aqi);
+            const aqiBox = document.getElementById('detail-aqi-box');
+            aqiBox.textContent = displayVal(station.aqi);
+            aqiBox.className = `text-3xl font-black px-4 py-2 rounded-lg shadow-sm flex items-center justify-center min-w-[80px] ${aqiStyle.bgColor} ${aqiStyle.textClass}`;
+            
+            // 狀態與污染物
+            document.getElementById('detail-status-badge').textContent = station.status;
+            document.getElementById('detail-pollutant').textContent = displayVal(station.pollutant) === "-" ? "無" : station.pollutant;
+
+            // 微粒
+            document.getElementById('detail-pm25').textContent = displayVal(station['pm2.5']);
+            document.getElementById('detail-pm25_avg').textContent = displayVal(station['pm2.5_avg']);
+            document.getElementById('detail-pm10').textContent = displayVal(station.pm10);
+            document.getElementById('detail-pm10_avg').textContent = displayVal(station.pm10_avg);
+
+            // 氣體
+            document.getElementById('detail-o3').textContent = displayVal(station.o3);
+            document.getElementById('detail-o3_8hr').textContent = displayVal(station.o3_8hr);
+            document.getElementById('detail-co').textContent = displayVal(station.co);
+            document.getElementById('detail-co_8hr').textContent = displayVal(station.co_8hr);
+            document.getElementById('detail-so2').textContent = displayVal(station.so2);
+            document.getElementById('detail-so2_avg').textContent = displayVal(station.so2_avg);
+            
+            // 氮氧化物
+            document.getElementById('detail-nox').textContent = displayVal(station.nox);
+            document.getElementById('detail-no').textContent = displayVal(station.no);
+            document.getElementById('detail-no2').textContent = displayVal(station.no2);
+
+            // 氣象與位置
+            document.getElementById('detail-wind_speed').textContent = displayVal(station.wind_speed);
+            document.getElementById('detail-wind_direc').textContent = displayVal(station.wind_direc);
+            document.getElementById('detail-longitude').textContent = parseFloat(station.longitude).toFixed(4);
+            document.getElementById('detail-latitude').textContent = parseFloat(station.latitude).toFixed(4);
+
+            //  highlight marker
+            if (activeMarker) {
+                activeMarker.setStyle({ weight: 1, stroke: true, color: 'white' });
+                activeMarker.setRadius(6);
+            }
+            
+            if (markers[station.siteid]) {
+                const marker = markers[station.siteid];
+                marker.setStyle({ weight: 3, stroke: true, color: '#374151' }); // Highlight with dark border
+                marker.setRadius(9);
+                activeMarker = marker;
+                marker.bringToFront();
+            }
+        }
+
+        // 將資料標示到地圖上
+        if (aqiData.length > 0) {
+            document.getElementById('last-update').textContent = `發布時間: ${aqiData[0].publishtime}`;
+
+            aqiData.forEach(station => {
+                const lat = parseFloat(station.latitude);
+                const lng = parseFloat(station.longitude);
+                
+                if (!isNaN(lat) && !isNaN(lng)) {
+                    const style = getAQIStyle(station.aqi);
+                    
+                    const marker = L.circleMarker([lat, lng], {
+                        radius: 6,
+                        fillColor: style.color,
+                        color: "#ffffff",
+                        weight: 1,
+                        opacity: 1,
+                        fillOpacity: 0.8
+                    }).addTo(map);
+
+                    // 綁定點擊事件
+                    marker.on('click', () => {
+                        updateDetails(station);
+                        map.setView([lat, lng], map.getZoom(), { animate: true });
+                    });
+
+                    // 加入 tooltip
+                    marker.bindTooltip(`<b>${station.sitename}</b><br>AQI: ${station.aqi}`, {
+                        direction: 'top',
+                        className: 'font-sans text-sm'
+                    });
+
+                    markers[station.siteid] = marker;
+                }
+            });
+
+            // 預設選擇第一筆資料 (或者也可以維持空狀態讓使用者自己點)
+            // setTimeout(() => updateDetails(aqiData[0]), 500); 
+        }
+
+        // 確保地圖在不同螢幕尺寸下正確渲染
+        window.addEventListener('resize', () => {
+            map.invalidateSize();
+        });
+    </script>
+</body>
 </html>
